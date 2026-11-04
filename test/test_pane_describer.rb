@@ -144,46 +144,48 @@ class TestPaneDescriber < Minitest::Test
     end
   end
 
-  def model_describer(apple, host: "http://ollama.invalid")
+  def model_describer(apple, host: "http://ollama.invalid", &ollama_reply)
     subject = Muxr::PaneDescriber.new(apple: apple, host: host)
     ollama = []
-    subject.define_singleton_method(:run_ollama) { |context| ollama << context; "ollama says hi" }
+    ollama_reply ||= ->(_) { "ollama says hi" }
+    subject.define_singleton_method(:run_ollama) { |context| ollama << context; ollama_reply.call(context) }
     [subject, ollama]
   end
 
-  def test_the_apple_model_is_asked_first
+  def test_ollama_is_asked_first
     apple = FakeApple.new
     subject, ollama = model_describer(apple)
     target = pane("a", "$ ls\r\n")
     sweep_and_wait(subject, [target])
-    assert_equal "apple says hi", target.description
-    assert_equal 1, apple.calls.length
-    assert_empty ollama
-  end
-
-  def test_ollama_answers_when_the_apple_model_is_unavailable
-    subject, ollama = model_describer(FakeApple.new(available: false))
-    target = pane("a", "$ ls\r\n")
-    sweep_and_wait(subject, [target])
     assert_equal "ollama says hi", target.description
     assert_equal 1, ollama.length
+    assert_empty apple.calls
   end
 
-  def test_ollama_answers_when_the_apple_model_turns_out_not_ready
-    apple = FakeApple.new { raise Muxr::AppleModel::Unavailable, "modelNotReady" }
-    subject, = model_describer(apple)
+  def test_the_apple_model_answers_quietly_when_ollama_is_not_running
+    apple = FakeApple.new
+    subject, = model_describer(apple) { raise Errno::ECONNREFUSED }
     target = pane("a", "$ ls\r\n")
     _, err = capture_io { sweep_and_wait(subject, [target]) }
-    assert_equal "ollama says hi", target.description
+    assert_equal "apple says hi", target.description
     assert_empty err
   end
 
-  def test_an_apple_model_failure_is_logged_and_ollama_answers
-    subject, = model_describer(FakeApple.new { raise "guardrail" })
+  def test_an_ollama_failure_is_logged_and_the_apple_model_answers
+    subject, = model_describer(FakeApple.new) { raise "ollama 404: model not found" }
     target = pane("a", "$ ls\r\n")
     _, err = capture_io { sweep_and_wait(subject, [target]) }
-    assert_equal "ollama says hi", target.description
-    assert_match(/guardrail/, err)
+    assert_equal "apple says hi", target.description
+    assert_match(/model not found/, err)
+  end
+
+  def test_an_ollama_failure_without_the_apple_model_keeps_the_previous_description
+    subject, = model_describer(FakeApple.new(available: false)) { raise Errno::ECONNREFUSED }
+    target = pane("a", "$ ls\r\n")
+    target.description = "earlier"
+    _, err = capture_io { sweep_and_wait(subject, [target]) }
+    assert_equal "earlier", target.description
+    assert_match(/refused/i, err)
   end
 
   def test_without_ollama_the_apple_model_alone_is_enough

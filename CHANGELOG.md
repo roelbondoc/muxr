@@ -10,8 +10,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Ending a session, by `q` or by closing its last pane, moves the client to
   another running session nobody else is attached to instead of exiting.
   `session.get` reports `attached` so the server can tell which those are.
-- Pane descriptions ask Apple's on-device Foundation Model first and fall
-  back to Ollama when it is unavailable, not ready or fails.
+- Pane descriptions fall back to Apple's on-device Foundation Model when
+  Ollama isn't running or fails.
 
 ### Added
 - A Claude Code session picker: `R` / `C-a R` / `:resume [filter]` lists

@@ -25,6 +25,13 @@ module Muxr
       "vim lib/muxr/pane.rb", "idle zsh in ~/src/app after git push". No quotes, no preamble, no trailing period.
     PROMPT
 
+    APPLE_PROMPT = <<~PROMPT.freeze
+      You write a short label for a terminal pane so its owner can recognise it in a list.
+      Describe the pane as a whole: which program is running and what kind of thing it is showing overall.
+      Do not quote a single line or item from the screen. The status line at the bottom often names the view.
+      Reply with one line of at most 60 characters, no quotes, no trailing period.
+    PROMPT
+
     attr_accessor :interval, :model
 
     def self.ollama_host(env = ENV)
@@ -133,14 +140,20 @@ module Muxr
     end
 
     def run_models(context)
-      return run_ollama(context) unless @apple&.available?
-      begin
-        @apple.call(SYSTEM_PROMPT, context, REPLY_TOKENS)
-      rescue StandardError => e
-        raise if @host.nil?
-        warn("muxr: #{e.message}, falling back to ollama") unless e.is_a?(AppleModel::Unavailable)
-        run_ollama(context)
-      end
+      return run_apple(context) if @host.nil?
+      run_ollama(context)
+    rescue StandardError => e
+      raise unless @apple&.available?
+      warn("muxr: ollama: #{e.message}, falling back to the apple model") unless unreachable?(e)
+      run_apple(context)
+    end
+
+    def run_apple(context)
+      @apple.call(APPLE_PROMPT, context, REPLY_TOKENS)
+    end
+
+    def unreachable?(error)
+      error.is_a?(SystemCallError) || error.is_a?(Net::OpenTimeout) || error.is_a?(SocketError)
     end
 
     def run_ollama(context)

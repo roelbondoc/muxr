@@ -546,11 +546,11 @@ Claude Code fills all of these in: it reports progress for the length of a
 turn, keeps the task in its title, and sends `Claude is waiting for your input`
 as a notification once it stops.
 
-The description comes from a model on your own machine: Apple's on-device
-Foundation Model when the Mac has Apple Intelligence turned on, otherwise
-[Ollama](https://ollama.com). The first time, muxr compiles a small Swift
-helper into `~/.muxr/bin` with `xcrun swiftc`. If Apple's model is still
-downloading, muxr tries it again ten minutes later and uses Ollama until then.
+The description comes from a model on your own machine:
+[Ollama](https://ollama.com), or Apple's on-device Foundation Model when Ollama
+isn't running or fails and the Mac has Apple Intelligence turned on. Apple's
+labels are vaguer, so it is only the fallback. The first time it is needed,
+muxr compiles a small Swift helper into `~/.muxr/bin` with `xcrun swiftc`.
 Every two minutes each muxr server takes the panes whose screens have
 changed since their last summary and asks the model about each one, in the
 background. Each request gets the pane's command, title and its last 25
