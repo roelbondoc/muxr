@@ -103,7 +103,7 @@ class TestPaneDescriber < Minitest::Test
   end
 
   def test_without_an_ollama_host_nothing_runs
-    subject = Muxr::PaneDescriber.new(host: nil)
+    subject = Muxr::PaneDescriber.new(host: nil, apple: nil)
     refute subject.available?
     subject.tick([pane("a", "x")], 100)
   end
@@ -123,5 +123,75 @@ class TestPaneDescriber < Minitest::Test
     assert_equal "http://localhost:11434", Muxr::PaneDescriber.ollama_host({})
     assert_equal "http://box:11434", Muxr::PaneDescriber.ollama_host("OLLAMA_HOST" => "box:11434")
     assert_equal "https://box", Muxr::PaneDescriber.ollama_host("OLLAMA_HOST" => "https://box")
+  end
+
+  class FakeApple
+    attr_reader :calls
+
+    def initialize(available: true, &reply)
+      @available = available
+      @reply = reply || ->(_) { "apple says hi" }
+      @calls = []
+    end
+
+    def available?
+      @available
+    end
+
+    def call(_instructions, context, _max_tokens)
+      @calls << context
+      @reply.call(context)
+    end
+  end
+
+  def model_describer(apple, host: "http://ollama.invalid")
+    subject = Muxr::PaneDescriber.new(apple: apple, host: host)
+    ollama = []
+    subject.define_singleton_method(:run_ollama) { |context| ollama << context; "ollama says hi" }
+    [subject, ollama]
+  end
+
+  def test_the_apple_model_is_asked_first
+    apple = FakeApple.new
+    subject, ollama = model_describer(apple)
+    target = pane("a", "$ ls\r\n")
+    sweep_and_wait(subject, [target])
+    assert_equal "apple says hi", target.description
+    assert_equal 1, apple.calls.length
+    assert_empty ollama
+  end
+
+  def test_ollama_answers_when_the_apple_model_is_unavailable
+    subject, ollama = model_describer(FakeApple.new(available: false))
+    target = pane("a", "$ ls\r\n")
+    sweep_and_wait(subject, [target])
+    assert_equal "ollama says hi", target.description
+    assert_equal 1, ollama.length
+  end
+
+  def test_ollama_answers_when_the_apple_model_turns_out_not_ready
+    apple = FakeApple.new { raise Muxr::AppleModel::Unavailable, "modelNotReady" }
+    subject, = model_describer(apple)
+    target = pane("a", "$ ls\r\n")
+    _, err = capture_io { sweep_and_wait(subject, [target]) }
+    assert_equal "ollama says hi", target.description
+    assert_empty err
+  end
+
+  def test_an_apple_model_failure_is_logged_and_ollama_answers
+    subject, = model_describer(FakeApple.new { raise "guardrail" })
+    target = pane("a", "$ ls\r\n")
+    _, err = capture_io { sweep_and_wait(subject, [target]) }
+    assert_equal "ollama says hi", target.description
+    assert_match(/guardrail/, err)
+  end
+
+  def test_without_ollama_the_apple_model_alone_is_enough
+    subject, ollama = model_describer(FakeApple.new, host: nil)
+    assert subject.available?
+    target = pane("a", "$ ls\r\n")
+    sweep_and_wait(subject, [target])
+    assert_equal "apple says hi", target.description
+    assert_empty ollama
   end
 end

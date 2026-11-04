@@ -30,6 +30,7 @@ Gem::Specification.new do |spec|
   spec.executables   = ["muxr", "muxr-mcp"]
   spec.files         = Dir[
     "lib/**/*.rb",
+    "lib/**/*.swift",
     "bin/muxr",
     "bin/muxr-mcp",
     "skills/**/*",

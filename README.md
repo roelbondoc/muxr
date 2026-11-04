@@ -546,15 +546,20 @@ Claude Code fills all of these in: it reports progress for the length of a
 turn, keeps the task in its title, and sends `Claude is waiting for your input`
 as a notification once it stops.
 
-The description comes from a model on your own [Ollama](https://ollama.com)
-server. Every two minutes each muxr server takes the panes whose screens have
-changed since their last summary and asks `qwen3.5:4b` about each one, in the
+The description comes from a model on your own machine: Apple's on-device
+Foundation Model when the Mac has Apple Intelligence turned on, otherwise
+[Ollama](https://ollama.com). The first time, muxr compiles a small Swift
+helper into `~/.muxr/bin` with `xcrun swiftc`. If Apple's model is still
+downloading, muxr tries it again ten minutes later and uses Ollama until then.
+Every two minutes each muxr server takes the panes whose screens have
+changed since their last summary and asks the model about each one, in the
 background. Each request gets the pane's command, title and its last 25
 non-blank lines, and the reply goes into the column. A pane that has printed
 nothing new is skipped, and so is a pane whose screen still reads the same.
-Private panes (`C-a P`) and borrowed panes are never sent. It talks to
-`localhost:11434`, or to `OLLAMA_HOST` when that is set; turn it off or pick
-another model with `describe` in the [config](#configuration).
+Private panes (`C-a P`) and borrowed panes are never sent. Ollama runs
+`qwen3.5:4b` at `localhost:11434`, or at `OLLAMA_HOST` when that is set. Turn
+descriptions off, or pick another Ollama model, with `describe` in the
+[config](#configuration).
 
 The filter is a list of terms that must all match. A bare word matches any
 column; `cmd:`, `s:` (session), `n:` (name), `title:`, `desc:`, `cwd:` and `id:` match

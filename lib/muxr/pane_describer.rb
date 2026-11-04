@@ -1,6 +1,7 @@
 require "digest"
 require "json"
 require "net/http"
+require_relative "apple_model"
 
 module Muxr
   class PaneDescriber
@@ -32,11 +33,13 @@ module Muxr
       host.include?("://") ? host : "http://#{host}"
     end
 
-    def initialize(interval: DEFAULT_INTERVAL, model: DEFAULT_MODEL, runner: nil, host: self.class.ollama_host, on_update: nil)
+    def initialize(interval: DEFAULT_INTERVAL, model: DEFAULT_MODEL, runner: nil, host: self.class.ollama_host,
+                   apple: AppleModel.new, on_update: nil)
       @interval = interval
       @model = model
       @host = host
       @runner = runner
+      @apple = apple
       @on_update = on_update
       @jobs = Queue.new
       @described = {}
@@ -45,7 +48,7 @@ module Muxr
     end
 
     def available?
-      !(@runner || @host).nil?
+      !@runner.nil? || !@host.nil? || @apple&.available?
     end
 
     def tick(panes, now)
@@ -114,7 +117,7 @@ module Muxr
     end
 
     def describe(pane, context)
-      text = clean((@runner || method(:run_ollama)).call(context))
+      text = clean((@runner || method(:run_models)).call(context))
       return if text.nil?
       pane.description = text
       @on_update&.call(pane)
@@ -127,6 +130,17 @@ module Muxr
       return nil unless line
       line = line.gsub(/[[:cntrl:]]/, "").delete_prefix('"').delete_suffix('"')
       line.length > DESCRIPTION_MAX ? "#{line[0, DESCRIPTION_MAX - 1]}…" : line
+    end
+
+    def run_models(context)
+      return run_ollama(context) unless @apple&.available?
+      begin
+        @apple.call(SYSTEM_PROMPT, context, REPLY_TOKENS)
+      rescue StandardError => e
+        raise if @host.nil?
+        warn("muxr: #{e.message}, falling back to ollama") unless e.is_a?(AppleModel::Unavailable)
+        run_ollama(context)
+      end
     end
 
     def run_ollama(context)
