@@ -26,6 +26,7 @@ module Muxr
     # pane title.
     attr_accessor :foreground_command
     attr_accessor :description
+    attr_accessor :scroll_mode
 
     def initialize(id: nil, rows: 24, cols: 80, cwd: nil, command: nil, env_overrides: nil, process: nil)
       @id = id || SecureRandom.hex(3)

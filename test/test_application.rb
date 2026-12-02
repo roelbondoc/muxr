@@ -16,6 +16,7 @@ class TestApplicationScrollbackFollowsFocus < Minitest::Test
 
   class FakePane
     attr_reader :terminal
+    attr_accessor :scroll_mode
     def initialize(terminal)
       @terminal = terminal
     end
@@ -66,6 +67,47 @@ class TestApplicationScrollbackFollowsFocus < Minitest::Test
     input.enter_passthrough_mode
     app.focus_pane_number(2) # 1-based → the scrolled pane
     assert_equal :scrollback, input.state
+  end
+
+  def test_returning_to_a_pane_left_in_scrollback_restores_it_at_the_live_bottom
+    a = FakePane.new(terminal_scrolled(back: 0))
+    b = FakePane.new(terminal_scrolled(back: 0))
+    app, input = build_app(panes: [a, b])
+    input.enter_passthrough_mode
+    input.feed("\x01[")
+    assert_equal :scrollback, input.state
+    input.feed("\x01n")
+    input.feed("i")
+    assert_equal :passthrough, input.state
+    input.feed("\x01n")
+    assert_equal :scrollback, input.state
+  end
+
+  def test_returning_to_a_pane_left_scrolling_its_app_restores_the_app_scroll
+    app_term = terminal_scrolled(back: 0)
+    app_term.feed("\e[?1000h")
+    a = FakePane.new(app_term)
+    b = FakePane.new(terminal_scrolled(back: 0))
+    app, input = build_app(panes: [a, b])
+    input.enter_passthrough_mode
+    input.feed("\x01[")
+    assert_equal :app, input.scroll_source
+    input.feed("\x01n")
+    input.feed("i")
+    input.feed("\x01n")
+    assert_equal :scrollback, input.state
+    assert_equal :app, input.scroll_source
+  end
+
+  def test_returning_to_a_pane_left_in_insert_does_not_carry_scrollback_over
+    a = FakePane.new(terminal_scrolled(back: 0))
+    b = FakePane.new(terminal_scrolled(back: 0))
+    app, input = build_app(panes: [a, b])
+    input.enter_passthrough_mode
+    input.feed("\x01n")
+    input.feed("\x01[")
+    input.feed("\x01n")
+    assert_equal :passthrough, input.state
   end
 
   def test_selection_yank_exit_returns_to_scrollback_without_snapping

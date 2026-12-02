@@ -27,7 +27,8 @@ module Muxr
   # = :scrollback) so a pane switch keeps you in scrollback on the pane you
   # move to, while the pane you left keeps its own scroll position. Coming
   # the other way, the Application re-enters scrollback whenever you focus a
-  # pane that was left scrolled back. `i` from scrollback drops to insert
+  # pane that was left in scrollback or scrolled back, and a pane that was
+  # left in insert stays in insert. `i` from scrollback drops to insert
   # (passthrough) without snapping to the bottom; only `q`/Esc returns the
   # pane to the live bottom.
   class InputHandler
@@ -218,6 +219,8 @@ module Muxr
 
     DIGIT_RE = /\A[1-9]\z/.freeze
 
+    SCROLL_STATES = %i[scrollback search selection].freeze
+
     attr_reader :state, :command_buffer, :command_completions, :search_buffer, :search_direction, :base_mode, :scroll_source, :prefix
 
     def initialize(app)
@@ -327,6 +330,10 @@ module Muxr
       @scroll_source = source if source
     end
 
+    def scrolling?
+      SCROLL_STATES.include?(@state) || (@state == :prefix && @prefix_return == :scrollback)
+    end
+
     def enter_search_mode(direction: :forward)
       @state = :search
       @search_direction = direction
@@ -414,9 +421,9 @@ module Muxr
       # Where to land once the prefix binding finishes. Normally the base
       # mode, but :scrollback when we entered the prefix from scrollback /
       # selection so a pane switch keeps you in scrollback on the new pane.
-      # Consume it immediately so it never leaks into the next prefix.
+      # Kept until the binding finishes so the Application can tell, while
+      # it switches panes, that the pane being left was in scrollback.
       ret = @prefix_return || @base_mode
-      @prefix_return = nil
       action = @prefix_bindings[ch]
       case
       when ch == "\e"
@@ -447,6 +454,8 @@ module Muxr
         # Unknown prefix key: return to where we came from silently.
         @state = ret
       end
+    ensure
+      @prefix_return = nil
     end
 
     def handle_confirm_quit(ch)

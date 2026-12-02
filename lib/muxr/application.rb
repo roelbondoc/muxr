@@ -312,6 +312,7 @@ module Muxr
 
     def focus_next
       return if @session.window.panes.empty?
+      remember_scroll_mode
       if @session.focus_drawer && @session.drawer&.visible?
         @session.focus_drawer = false
       else
@@ -323,6 +324,7 @@ module Muxr
 
     def focus_prev
       return if @session.window.panes.empty?
+      remember_scroll_mode
       if @session.focus_drawer && @session.drawer&.visible?
         @session.focus_drawer = false
       else
@@ -334,6 +336,7 @@ module Muxr
 
     def focus_last
       return if @session.window.panes.empty?
+      remember_scroll_mode
       if @session.focus_drawer && @session.drawer&.visible?
         @session.focus_drawer = false
       else
@@ -347,22 +350,30 @@ module Muxr
       return if @session.window.panes.empty?
       idx = n - 1
       return unless idx >= 0 && idx < @session.window.panes.length
+      remember_scroll_mode
       @session.focus_drawer = false
       @session.window.focus_index(idx)
       sync_input_mode_to_focus
       invalidate
     end
 
-    # After a focus change, reconcile the input mode with the newly-focused
-    # pane: if it was left scrolled back, re-enter scrollback so the user
-    # lands exactly where they were reading ("navigating back to the scrolled
-    # pane puts you back into scrollback"). We only ever auto-ENTER here —
-    # the InputHandler's @prefix_return is what keeps you in scrollback when
-    # you hop onto a live pane, so we never auto-leave.
+    def remember_scroll_mode
+      target = focused_target
+      return unless target
+      target.scroll_mode = @input.scrolling? ? @input.scroll_source : :none
+    end
+
     def sync_input_mode_to_focus
       target = focused_target
       return unless target
-      if target.terminal.scrolled_back?
+      mode = target.scroll_mode
+      if mode == :none
+        @input.enter_idle_mode
+      elsif mode
+        source = mode == :app && !app_scroll_available?(target) ? :ring : mode
+        @input.enter_scrollback_mode(source: source)
+        @renderer.reset_frame!
+      elsif target.terminal.scrolled_back?
         @input.enter_scrollback_mode(source: :ring)
         @renderer.reset_frame!
       elsif @input.state == :scrollback
@@ -383,6 +394,7 @@ module Muxr
         return
       end
 
+      remember_scroll_mode
       win = @session.window
       idx = LayoutManager.neighbor(current_pane_rects, win.focused_index, direction)
       if idx.nil? && win.layout == :monocle
@@ -413,6 +425,7 @@ module Muxr
       # it would be ambiguous. No-op.
       return if @session.focus_drawer && @session.drawer&.visible?
 
+      remember_scroll_mode
       win = @session.window
       idx = LayoutManager.neighbor(current_pane_rects, win.focused_index, direction)
       if idx.nil? && win.layout == :monocle
