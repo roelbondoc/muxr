@@ -119,12 +119,6 @@ class TestPaneDescriber < Minitest::Test
     assert sent.end_with?("line 35")
   end
 
-  def test_the_ollama_host_defaults_to_localhost_and_honours_ollama_host
-    assert_equal "http://localhost:11434", Muxr::PaneDescriber.ollama_host({})
-    assert_equal "http://box:11434", Muxr::PaneDescriber.ollama_host("OLLAMA_HOST" => "box:11434")
-    assert_equal "https://box", Muxr::PaneDescriber.ollama_host("OLLAMA_HOST" => "https://box")
-  end
-
   class FakeApple
     attr_reader :calls
 

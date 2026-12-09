@@ -2,13 +2,13 @@ require "digest"
 require "json"
 require "net/http"
 require_relative "apple_model"
+require_relative "ollama_hosts"
 
 module Muxr
   class PaneDescriber
     DEFAULT_INTERVAL = 120
     FIRST_SWEEP_DELAY = 15
     DEFAULT_MODEL = "qwen3.5:4b".freeze
-    DEFAULT_HOST = "http://localhost:11434".freeze
     RUN_TIMEOUT = 60
     CONNECT_TIMEOUT = 2
     SCREEN_MAX_LINES = 25
@@ -34,13 +34,7 @@ module Muxr
 
     attr_accessor :interval, :model
 
-    def self.ollama_host(env = ENV)
-      host = env["OLLAMA_HOST"].to_s
-      return DEFAULT_HOST if host.empty?
-      host.include?("://") ? host : "http://#{host}"
-    end
-
-    def initialize(interval: DEFAULT_INTERVAL, model: DEFAULT_MODEL, runner: nil, host: self.class.ollama_host,
+    def initialize(interval: DEFAULT_INTERVAL, model: DEFAULT_MODEL, runner: nil, host: OllamaHosts.new,
                    apple: AppleModel.new, on_update: nil)
       @interval = interval
       @model = model
@@ -143,6 +137,7 @@ module Muxr
       return run_apple(context) if @host.nil?
       run_ollama(context)
     rescue StandardError => e
+      @host.forget! if unreachable?(e) && @host.respond_to?(:forget!)
       raise unless @apple&.available?
       warn("muxr: ollama: #{e.message}, falling back to the apple model") unless unreachable?(e)
       run_apple(context)
@@ -157,7 +152,9 @@ module Muxr
     end
 
     def run_ollama(context)
-      uri = URI.join(@host, "/api/chat")
+      base = @host.is_a?(String) ? @host : @host.pick
+      raise Errno::ECONNREFUSED, "no ollama host answered" unless base
+      uri = URI.join(base, "/api/chat")
       body = {
         model: @model,
         stream: false,
