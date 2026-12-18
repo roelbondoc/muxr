@@ -1329,6 +1329,30 @@ class TestTerminal < Minitest::Test
     assert_equal "line5!", row_text(t, 5)
   end
 
+  def test_a_shrink_and_grow_round_trip_leaves_the_screen_where_it_was
+    t = Muxr::Terminal.new(rows: 6, cols: 20)
+    t.feed((0..7).map { |i| "line#{i}" }.join("\r\n") + "\r\n$ \r\n\r\n")
+    t.feed("\e[5;3H")
+    screen = (0..5).map { |r| row_text(t, r) }
+    history = t.scrollback_size
+    3.times do
+      t.resize(1, 20)
+      t.resize(6, 20)
+    end
+    assert_equal history, t.scrollback_size
+    assert_equal screen, (0..5).map { |r| row_text(t, r) }
+    assert_equal [4, 2], [t.cursor_row, t.cursor_col]
+  end
+
+  def test_output_after_a_shrink_lets_a_grow_pull_history_again
+    t = Muxr::Terminal.new(rows: 6, cols: 20)
+    t.feed("a\r\nb\r\n$ ")
+    t.resize(3, 20)
+    t.feed("\r\nc\r\nd\r\ne")
+    t.resize(6, 20)
+    assert_equal %w[a b $ c d e], (0..5).map { |r| row_text(t, r) }
+  end
+
   def test_growing_pulls_back_only_as_much_history_as_there_is
     t = Muxr::Terminal.new(rows: 3, cols: 20)
     t.feed("a\r\nb\r\nc\r\nd")

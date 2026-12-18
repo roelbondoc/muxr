@@ -282,6 +282,7 @@ module Muxr
       @synth_url_intern = {}
       @dirty = true
       @scrollback = []
+      @trimmed_blank_rows = 0
       @view_offset = 0
       @selection_anchor = nil
       @selection_cursor = nil
@@ -1730,7 +1731,10 @@ module Muxr
       # Only the default full-screen region contributes to scrollback. Partial
       # regions (vi/less status lines) scroll inner content that's not really
       # "off the top of the screen" and shouldn't pollute history.
-      push_scrollback(@buffer[0]) if history_scrolls?
+      if history_scrolls?
+        push_scrollback(@buffer[0])
+        @trimmed_blank_rows = 0
+      end
       @buffer[@scroll_top, @scroll_bottom - @scroll_top + 1] =
         @buffer[(@scroll_top + 1)..@scroll_bottom] + [Array.new(@cols) { blank_cell }]
     end
@@ -1747,11 +1751,14 @@ module Muxr
         while excess.positive? && lines.length - 1 > cursor_row && last_significant_column(lines.last).nil?
           lines.pop
           excess -= 1
+          @trimmed_blank_rows += 1
         end
         excess.times { push_scrollback(lines.shift) }
         shift = -excess
       else
-        shift = [rows - old_rows, @scrollback.size].min
+        restored = [rows - old_rows, @trimmed_blank_rows].min
+        @trimmed_blank_rows -= restored
+        shift = [rows - old_rows - restored, @scrollback.size].min
         shift.times { lines.unshift(@scrollback.pop) }
       end
       grid = Array.new(rows) { Array.new(cols) { blank_cell } }
