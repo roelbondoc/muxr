@@ -77,6 +77,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - OSC 9;4 progress no longer marks a pane as having rung the bell. Claude
   Code sends it at the start and end of every turn, so every background
   Claude pane wore a `!`.
+- A Claude Code pane no longer loses a transcript line each time the stack
+  layout shrinks and regrows it. A grow pulled back one history row too many
+  for every blank row the shrink had dropped, and Claude Code's repaint
+  overwrote it. A grow now restores those blank rows before pulling history.
 
 ## [0.2.0] - 2026-09-23
 
