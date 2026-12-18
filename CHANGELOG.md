@@ -7,6 +7,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Changed
+- `auto` falls back to `monocle` instead of `stack` below the spiral threshold.
 - Ending a session, by `q` or by closing its last pane, moves the client to
   another running session nobody else is attached to instead of exiting.
   `session.get` reports `attached` so the server can tell which those are.

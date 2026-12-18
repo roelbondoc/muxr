@@ -32,7 +32,7 @@ class TestRenderer < Minitest::Test
 
   def test_status_bar_names_the_layout_auto_resolved_to
     small = build_session(layout: :auto, focused_index: 0, width: 100, height: 20)
-    assert_includes render(small), "layout:auto:stack"
+    assert_includes render(small), "layout:auto:monocle"
 
     roomy = build_session(layout: :auto, focused_index: 0, width: 200, height: 40)
     assert_includes render(roomy), "layout:auto:spiral"

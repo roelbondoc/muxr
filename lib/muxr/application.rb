@@ -397,7 +397,7 @@ module Muxr
       remember_scroll_mode
       win = @session.window
       idx = LayoutManager.neighbor(current_pane_rects, win.focused_index, direction)
-      if idx.nil? && win.layout == :monocle
+      if idx.nil? && current_layout == :monocle
         case direction
         when :right, :down then win.focus_next
         when :left, :up    then win.focus_prev
@@ -428,7 +428,7 @@ module Muxr
       remember_scroll_mode
       win = @session.window
       idx = LayoutManager.neighbor(current_pane_rects, win.focused_index, direction)
-      if idx.nil? && win.layout == :monocle
+      if idx.nil? && current_layout == :monocle
         target = case direction
                  when :right, :down then (win.focused_index + 1) % win.panes.length
                  when :left, :up    then (win.focused_index - 1) % win.panes.length
@@ -1353,9 +1353,17 @@ module Muxr
 
     # Live pane rects for the current layout/size, computed the same way the
     # Renderer does so spatial neighbor lookup matches what the user sees.
+    def pane_area
+      LayoutManager::Rect.new(0, 0, @session.width, @session.height - 1)
+    end
+
+    def current_layout
+      LayoutManager.resolve(@session.window.layout, pane_area)
+    end
+
     def current_pane_rects
       win = @session.window
-      area = LayoutManager::Rect.new(0, 0, @session.width, @session.height - 1)
+      area = pane_area
       LayoutManager.compute(
         win.layout,
         win.panes.length,

@@ -144,10 +144,10 @@ class TestLayoutManager < Minitest::Test
     rects = Muxr::LayoutManager.compute(:stack, 1, @area)
     assert_equal [0, 0, 80, 24], rects[0].to_a
   end
-  def test_auto_picks_stack_on_a_small_screen
+  def test_auto_picks_monocle_on_a_small_screen
     small = Area.new(0, 0, 154, 51)
-    assert_equal :stack, Muxr::LayoutManager.resolve(:auto, small)
-    assert_equal Muxr::LayoutManager.compute(:stack, 3, small, focused_index: 1).map(&:to_a),
+    assert_equal :monocle, Muxr::LayoutManager.resolve(:auto, small)
+    assert_equal Muxr::LayoutManager.compute(:monocle, 3, small, focused_index: 1).map(&:to_a),
                  Muxr::LayoutManager.compute(:auto, 3, small, focused_index: 1).map(&:to_a)
   end
 
@@ -159,9 +159,9 @@ class TestLayoutManager < Minitest::Test
   end
 
   def test_auto_needs_both_dimensions_to_be_roomy
-    assert_equal :stack,  Muxr::LayoutManager.resolve(:auto, Area.new(0, 0, 240, 29))
-    assert_equal :stack,  Muxr::LayoutManager.resolve(:auto, Area.new(0, 0, 179, 60))
-    assert_equal :spiral, Muxr::LayoutManager.resolve(:auto, Area.new(0, 0, 180, 30))
+    assert_equal :monocle, Muxr::LayoutManager.resolve(:auto, Area.new(0, 0, 240, 29))
+    assert_equal :monocle, Muxr::LayoutManager.resolve(:auto, Area.new(0, 0, 179, 60))
+    assert_equal :spiral,  Muxr::LayoutManager.resolve(:auto, Area.new(0, 0, 180, 30))
   end
 
   def test_resolve_leaves_explicit_layouts_alone

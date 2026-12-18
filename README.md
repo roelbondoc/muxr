@@ -130,7 +130,7 @@ a pane simply recomputes the tiling on the next frame.
 | `centered` | `e`  | master in a centred column, the rest dealt to both sides |
 | `stack`    | `S`  | accordion — the focused pane expands, others collapse to title slivers |
 | `monocle`  | `m`  | focused pane fullscreen |
-| `auto`     | `F`  | `spiral` when the pane area is at least 180×30, `stack` below that |
+| `auto`     | `F`  | `spiral` when the pane area is at least 180×30, `monocle` below that |
 
 `Tab` cycles through them in that order. New sessions start in `auto`, or in
 whatever `layout` your [config](#configuration) names.
@@ -237,7 +237,7 @@ multiplexer, no prefix required.
 | `c` / `x` | new pane / close focused pane (asks `y/n`) |
 | `t` `w` `g` `m` | layout: tall / wide / grid / monocle |
 | `\|` `-` `f` `e` `S` | layout: columns / rows / spiral / centered / stack |
-| `F` | layout: auto — `spiral` on a roomy screen, `stack` below the threshold |
+| `F` | layout: auto — `spiral` on a roomy screen, `monocle` below the threshold |
 | `Tab` / `Enter` | cycle layout / promote focused pane to master |
 | `<` / `>` | shrink / grow the master area |
 | `,` / `.` | one fewer / one more master pane |
@@ -924,7 +924,7 @@ in a running session.
 | `layout` | the layout new sessions start in (a restored session keeps its own) |
 | `scrollback` | rows of history per pane; `MUXR_SCROLLBACK` still wins when set |
 | `master_ratio`, `master_count` | the starting master shape, 0.1–0.9 and 1+ |
-| `auto_spiral_min` | the screen size at which `auto` switches from `stack` to `spiral` |
+| `auto_spiral_min` | the screen size at which `auto` switches from `monocle` to `spiral` |
 | `prefix` | the passthrough prefix, any control key: `"C-b"` for tmux habits |
 | `show_keys` | start every session with `:showkeys` on, for recording demos |
 | `describe` | `false` stops the local model from describing panes for the switcher; `{"interval": 120, "model": "qwen3.5:4b"}` sets how often, in seconds, and with which model |
