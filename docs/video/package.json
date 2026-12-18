@@ -1,0 +1,16 @@
+{
+  "name": "muxr-video",
+  "private": true,
+  "scripts": {
+    "frames": "ruby cast-frames.rb ../media/tour.cast public/tour.json && ruby cast-frames.rb ../media/switcher.cast public/switcher.json",
+    "studio": "remotion studio src/index.jsx",
+    "render": "remotion render src/index.jsx Hero out/hero.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.533",
+    "@remotion/google-fonts": "4.0.533",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "remotion": "4.0.533"
+  }
+}
