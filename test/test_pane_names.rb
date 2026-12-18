@@ -43,7 +43,7 @@ class TestPaneNames < Minitest::Test
     session.window.add_pane(p)
     out = StringIO.new
     Muxr::Renderer.new(out: out).render(session)
-    assert_includes out.string, "#1/1 api"
+    assert_includes out.string, "#1 api"
     refute_includes out.string, "aaaaaa"
   end
 

@@ -54,7 +54,7 @@ module Muxr
 
     def resolve(layout, area)
       return layout unless layout == :auto
-      spiral_fits?(area) ? :spiral : :monocle
+      spiral_fits?(area) ? :spiral : :stack
     end
 
     def spiral_fits?(area)

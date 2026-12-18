@@ -554,7 +554,7 @@ module Muxr
       "  c / x           new / close pane (close asks y/n)",
       "  t / w / g / m   layout: tall / wide / grid / monocle",
       "  | - f e S       layout: columns / rows / spiral / centered / stack",
-      "  F               layout: auto (spiral on a roomy screen, else monocle)",
+      "  F               layout: auto (spiral on a roomy screen, else stack)",
       "  Tab / Enter     cycle layout / promote to master",
       "  < / >           shrink / grow the master area (tall, wide, centered)",
       "  , / .           one fewer / one more master pane",
